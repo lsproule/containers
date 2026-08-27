@@ -64,6 +64,8 @@ Currently targets Go 1.26.
 | `set` | `Set[E]` — canonical representation for map-based sets |
 | `mapset` | helpers for sets represented as `map[E]struct{}` |
 | `maphash` | Go 1.27 `Hasher`/`ComparableHasher`, backported for Go 1.26 |
+| `ordered` | `Map[K,V]` — treap-based ordered map, iterable in key order and over ranges |
+| `heap` | `Heap[T]` — generic min-heap, tracking `container/heap/v2` |
 
 API documentation lives with the code, and on
 [pkg.go.dev](https://pkg.go.dev/github.com/lsproule/containers).
@@ -96,6 +98,20 @@ fmt.Println(mapset.String(mapset.Union(legacy, flags))) // {admin, read, write}
 fmt.Println(mapset.Contains(flags, "admin"))            // true
 ```
 
+`ordered.Map` keeps keys in sorted order and can iterate any subsequence of
+them, which a Go map cannot do at all:
+
+```go
+m := ordered.NewMap[string, int](strings.Compare)
+m.Set("b", 2)
+m.Set("a", 1)
+m.Set("c", 3)
+
+for k, v := range m.From("a").To("b").All() {
+    fmt.Println(k, v) // a 1, then b 2
+}
+```
+
 `hash.Map` and `hash.Set` take a `maphash.Hasher`, so you choose the hash
 function and the equivalence relation. That buys two things Go's built-in map
 cannot do: keys that are not comparable, and an equality that is not `==`.
@@ -122,9 +138,22 @@ go run ./examples/hash-map
 Which proposal each package tracks, every deviation from upstream and why, and
 the upstream defects found along the way: **[PROVENANCE.md](PROVENANCE.md)**.
 
-The current code is extracted from
+Most of the code is extracted from
 [CL 741160](https://go-review.googlesource.com/c/go/+/741160) patchset 21,
 under [golang/go#80590](https://github.com/golang/go/issues/80590).
+
+`ordered` and `heap` come instead from Jonathan Amsterdam's prototype
+repositories, where those two proposals are being worked out:
+
+- [github.com/jba/omap](https://github.com/jba/omap) →
+  [#60630](https://github.com/golang/go/issues/60630), tree-based
+  `ordered.Map`/`Set`
+- [github.com/jba/heap](https://github.com/jba/heap) →
+  [#77397](https://github.com/golang/go/issues/77397), `container/heap/v2`
+
+`heap` is BSD 3-Clause, copyright Jonathan Amsterdam, and keeps its own
+`heap/LICENSE`; the rest of this module is under the Go Authors licence at
+[LICENSE](LICENSE).
 
 > These APIs are **unaccepted proposals**. They will change. Do not depend on
 > them from anything you cannot cheaply update.

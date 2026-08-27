@@ -15,6 +15,8 @@ the code *does*.
 | `set` | — | part of the [#80590][umbrella] stack |
 | `mapset` | [golang/go#77052][mapset] | |
 | `maphash.Hasher` | [golang/go#70471][h] | landing in Go 1.27 |
+| `ordered` | [golang/go#60630][ordered] | from `jba/omap`; see [Packages vendored from personal repositories](#packages-vendored-from-personal-repositories) |
+| `heap` | [golang/go#77397][heapv2] | from `jba/heap`; **separate copyright**, see below |
 
 [golang/go#80590][umbrella] is the umbrella issue tracking the whole
 `container/...` effort. The code here was extracted from Gerrit
@@ -27,6 +29,59 @@ stack in its tree.
 [mapset]: https://github.com/golang/go/issues/77052
 [h]: https://github.com/golang/go/issues/70471
 [cl]: https://go-review.googlesource.com/c/go/+/741160
+[ordered]: https://github.com/golang/go/issues/60630
+[heapv2]: https://github.com/golang/go/issues/77397
+
+## Packages vendored from personal repositories
+
+`ordered` and `heap` did not come from the Gerrit CL. They were copied from
+Jonathan Amsterdam's own repositories, which are where those two proposals are
+being prototyped. They are held to the same byte-identical rule as everything
+else, but their lineage is different and worth stating plainly.
+
+### `ordered`
+
+Copied from [github.com/jba/omap][omap] at commit `6e3701e295a8`
+(2026-04-22), package `ordered`. That repository is itself a fork of
+[rsc.io/omap][rscomap] "with an alternative API": the file carries both
+`_OMap[K cmp.Ordered, V]`, matching rsc's original, and `Map[K, V]`, which takes
+an explicit `cmp func(K, K) int`. The implementation is a treap.
+
+This is a fork of a fork, and [#60630][ordered] is open rather than accepted, so
+the import-swap promise in the README is weaker here than for `hash` or `set`:
+the eventual `container/ordered` may not have this API. Copyright is
+`The Go Authors` under the same BSD text as this module's own LICENSE, so no
+additional licence file is required.
+
+### `heap`
+
+Copied from [github.com/jba/heap][jbaheap] at commit `f3aff39029a5`
+(2026-02-04), tracking [#77397][heapv2].
+
+**This package has a different copyright holder from the rest of the module.**
+It is BSD 3-Clause, `Copyright (c) 2025, Jonathan Amsterdam`, and that licence
+is retained verbatim at `heap/LICENSE`. The module's top-level LICENSE does not
+cover it. Do not delete `heap/LICENSE`, and do not relicense these files.
+
+Upstream `heap.go` carries no per-file licence header, unlike every other file
+in this module; it has been left that way rather than adding one, since adding
+a header would misstate the copyright.
+
+Not copied: `internal/plot_build` and `internal/plot_insert` (gnuplot data and
+generated PNGs), `assembly-comparison.html`, the committed `benchstat*.txt`
+outputs, and both repositories' `.claude/`, `CLAUDE.md`, and `.gitignore`.
+
+### The only edit to either package
+
+External test files import the package under test by path. Three files —
+`ordered/example_test.go`, `heap/example_test.go`, and
+`heap/example_pq_test.go` — had `github.com/jba/omap/ordered` and
+`github.com/jba/heap` rewritten to their paths in this module. No other line in
+either package was changed, and no exported signature was touched.
+
+[omap]: https://github.com/jba/omap
+[jbaheap]: https://github.com/jba/heap
+[rscomap]: https://github.com/rsc/omap
 
 ## What the backport changes
 
